@@ -1,0 +1,1069 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paani Alert • Karachi Mohalla Water Network</title>
+  <style>
+    :root {
+      --bg-0: #030d18;
+      --bg-1: #071d33;
+      --glass: rgba(10, 31, 53, 0.78);
+      --glass-strong: rgba(12, 38, 66, 0.95);
+      --border: rgba(125, 211, 252, 0.22);
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --gold: #fbbf24;
+      --text: #f0f9ff;
+      --muted: #94a3b8;
+      --red: #fb7185;
+      --yellow: #facc15;
+      --green: #34d399;
+      --wa: #22c55e;
+      --radius: 22px;
+      --shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+    }
+
+    body.light-mode {
+      --bg-0: #dff2fe;
+      --bg-1: #f0f9ff;
+      --glass: rgba(255, 255, 255, 0.85);
+      --glass-strong: rgba(255, 255, 255, 0.97);
+      --border: rgba(2, 132, 199, 0.22);
+      --accent: #0284c7;
+      --accent-2: #0891b2;
+      --text: #0f172a;
+      --muted: #475569;
+      --shadow: 0 16px 38px rgba(2, 62, 138, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 0%, rgba(251, 191, 36, 0.12), transparent 38%),
+        linear-gradient(160deg, var(--bg-0), var(--bg-1) 62%, var(--bg-0));
+      padding-bottom: 36px;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(18px);
+      background: var(--glass-strong);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .header-inner, .container { max-width: 900px; margin: 0 auto; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+    .logo-icons { font-size: 1.25rem; }
+    .logo-text {
+      font-size: 1.3rem; font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), #fde68a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .nav-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .nav-link { color: var(--text); text-decoration: none; font-size: 0.86rem; font-weight: 700; opacity: 0.88; }
+    .nav-link:hover { color: var(--accent); opacity: 1; }
+
+    .chip-btn, .theme-btn, .auth-btn {
+      border: 1px solid var(--border);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-btn { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #030d18; border: none; }
+    .chip-btn.admin-on { background: rgba(251, 191, 36, 0.22); border-color: var(--gold); color: #fde68a; }
+    body.light-mode .chip-btn.admin-on { color: #92400e; }
+
+    .container { margin-top: 22px; padding: 0 14px; display: flex; flex-direction: column; gap: 18px; }
+
+    .hero { text-align: center; padding: 8px 4px 2px; }
+    .hero-line { font-size: 1.22rem; font-weight: 700; color: var(--text); margin-bottom: 16px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .kpi {
+      background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px 12px; backdrop-filter: blur(14px); text-align: center;
+    }
+    .kpi span { font-size: 0.76rem; color: var(--muted); display: block; font-weight: 600; }
+    .kpi strong { font-size: 1.4rem; color: var(--accent); margin-top: 4px; display: block; }
+
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .step-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px; backdrop-filter: blur(14px);
+    }
+    .step-num {
+      display: inline-block; font-size: 0.72rem; font-weight: 800; color: #030d18;
+      background: var(--accent); padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .step-card h3 { font-size: 0.94rem; margin-bottom: 4px; color: var(--text); }
+    .step-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+
+    .card {
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow);
+      scroll-margin-top: 76px;
+    }
+
+    .section-title {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 1.12rem; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+
+    .pill-tag {
+      font-size: 0.72rem; padding: 4px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid var(--border); font-weight: 700;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="file"] {
+      width: 100%; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--border);
+      background: rgba(2, 12, 27, 0.45); color: var(--text); font-size: 0.95rem; outline: none;
+    }
+    body.light-mode select, body.light-mode input[type="text"], body.light-mode input[type="email"], body.light-mode input[type="password"], body.light-mode input[type="file"] {
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+
+    .big-bell-btn {
+      width: 100%; border: none; border-radius: 18px; padding: 18px;
+      font-size: 1.12rem; font-weight: 800; color: #030d18;
+      background: linear-gradient(135deg, #38bdf8, #22d3ee 55%, #a5f3fc);
+      box-shadow: 0 12px 30px rgba(34, 211, 238, 0.3); cursor: pointer;
+    }
+    .big-bell-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .cooldown-note { font-size: 0.82rem; color: var(--accent); text-align: center; font-weight: 600; margin-top: 8px; }
+
+    .live-banner {
+      display: none; margin-top: 12px; padding: 13px 14px; border-radius: 14px;
+      background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .btn, .wa-btn, .mini-btn, .btn-secondary {
+      border: none; border-radius: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn { width: 100%; padding: 12px 16px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #030d18; font-size: 0.98rem; }
+    .wa-btn { padding: 8px 12px; background: var(--wa); color: #052e16; font-size: 0.82rem; }
+    .btn-secondary { padding: 8px 12px; background: rgba(148, 163, 184, 0.18); color: var(--text); border: 1px solid var(--border); font-size: 0.82rem; }
+    .mini-btn { padding: 6px 10px; font-size: 0.78rem; }
+    .mini-status { background: rgba(56, 189, 248, 0.2); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .mini-pay { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+    body.light-mode .mini-pay { color: #92400e; }
+    .mini-delete { background: rgba(251, 113, 133, 0.18); color: var(--red); border: 1px solid rgba(251, 113, 133, 0.35); }
+
+    .alert-list, .report-list, .tanker-queue { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .alert-list { max-height: 220px; overflow-y: auto; }
+
+    .alert-item, .report-card, .queue-item {
+      padding: 12px; border-radius: 16px; background: rgba(2, 12, 27, 0.38); border: 1px solid var(--border);
+    }
+    body.light-mode .alert-item, body.light-mode .report-card, body.light-mode .queue-item { background: rgba(255, 255, 255, 0.82); }
+
+    .alert-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-left: 3px solid var(--accent-2); font-size: 0.9rem; }
+    .alert-time { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+    .report-card, .queue-item { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .report-card img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+    .report-info { flex: 1; min-width: 190px; }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; color: #030d18; }
+    .badge-new { background: var(--red); }
+    .badge-progress { background: var(--yellow); }
+    .badge-fixed { background: var(--green); }
+    .badge-paid { background: #2dd4bf; }
+    .badge-pending { background: var(--gold); }
+
+    .preview-box { display: none; margin-top: 10px; text-align: center; }
+    .preview-box img { max-width: 100%; max-height: 180px; border-radius: 14px; border: 1px solid var(--border); }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .filter-btn { flex: 1; min-width: 85px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 700; cursor: pointer; }
+    .filter-btn.active { background: var(--accent); color: #030d18; border-color: var(--accent); }
+
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    .map-box {
+      position: relative; height: 300px; border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
+      background:
+        linear-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        radial-gradient(circle at 60% 40%, rgba(34, 211, 238, 0.18), rgba(3, 13, 24, 0.94));
+      background-size: 48px 48px, 48px 48px, 100% 100%;
+    }
+    .map-road-h { position: absolute; top: 48%; left: 0; right: 0; height: 12px; background: rgba(148, 163, 184, 0.25); }
+    .map-road-v { position: absolute; left: 52%; top: 0; bottom: 0; width: 12px; background: rgba(148, 163, 184, 0.25); }
+    .map-label { position: absolute; bottom: 10px; left: 12px; font-size: 0.74rem; color: var(--muted); background: var(--glass-strong); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+
+    .pin { position: absolute; transform: translate(-50%, -100%); cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .pin-head { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 6px 14px rgba(0,0,0,0.45); }
+    .pin-tag { margin-top: 5px; font-size: 0.7rem; background: var(--glass-strong); color: var(--text); padding: 2px 7px; border-radius: 8px; border: 1px solid var(--border); white-space: nowrap; }
+    .pin-new .pin-head { background: var(--red); }
+    .pin-progress .pin-head { background: var(--yellow); }
+    .pin-fixed .pin-head { background: var(--green); }
+    .pin-detail-box { margin-top: 12px; display: none; padding: 14px; border-radius: 16px; background: rgba(56, 189, 248, 0.12); border: 1px solid var(--border); }
+
+    .payment-box, .receipt-ledger { padding: 14px; border-radius: 16px; background: rgba(2, 12, 27, 0.38); border: 1px solid var(--border); margin-bottom: 14px; }
+    .receipt-ledger { margin-bottom: 0; margin-top: 12px; }
+    body.light-mode .payment-box, body.light-mode .receipt-ledger { background: rgba(255, 255, 255, 0.8); }
+    .payment-grid, .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 10px; margin-top: 10px; }
+    .pay-card, .share-box { padding: 12px; border-radius: 14px; background: rgba(56, 189, 248, 0.08); border: 1px solid var(--border); font-size: 0.85rem; }
+    .pay-edit-panel { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+
+    .token-alert { display: none; margin-top: 12px; padding: 12px; border-radius: 14px; text-align: center; font-weight: 800; background: rgba(56, 189, 248, 0.18); border: 1px solid var(--accent); }
+    .ref-code { display: inline-block; margin-top: 5px; font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .queue-num { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: var(--accent); color: #030d18; }
+    .receipt-ledger-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border); flex-wrap: wrap; font-size: 0.84rem; }
+    .receipt-ledger-row:last-child { border-bottom: none; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 12, 27, 0.78); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-card { width: 100%; max-width: 440px; border-radius: 22px; padding: 20px; background: var(--glass-strong); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .receipt-paper { margin: 12px 0; padding: 14px; border-radius: 14px; border: 1px dashed var(--accent); background: rgba(56, 189, 248, 0.08); font-size: 0.9rem; line-height: 1.65; }
+
+    .auth-tabs { display: flex; gap: 8px; margin: 12px 0 14px; }
+    .auth-tab { flex: 1; padding: 9px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 700; cursor: pointer; }
+    .auth-tab.active { background: var(--accent); color: #030d18; border-color: var(--accent); }
+
+    footer {
+      max-width: 900px;
+      margin: 26px auto 0;
+      padding: 14px 14px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--glass-strong); color: var(--text); border: 1px solid var(--accent);
+      padding: 10px 18px; border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 600px) {
+      .kpi-grid, .steps-grid { grid-template-columns: 1fr; }
+      .hero-line { font-size: 1.06rem; }
+      .nav-bar { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <a href="#top" class="logo">
+        <span class="logo-icons">💧🔔</span>
+        <span class="logo-text">Paani Alert</span>
+      </a>
+      <nav class="nav-bar">
+        <a href="#ghantiSection" class="nav-link">Ghanti</a>
+        <a href="#reportSection" class="nav-link">Report</a>
+        <a href="#mapSection" class="nav-link">Map</a>
+        <a href="#tankerSection" class="nav-link">Tanker</a>
+        <button id="authHeaderBtn" type="button" class="auth-btn" onclick="openAuthModal('login')">Login / Sign Up</button>
+        <button id="logoutBtn" type="button" class="chip-btn" style="display:none;" onclick="logoutUser()">Logout</button>
+        <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme">☀️ / 🌙</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <p class="hero-line">Karachi's water problem, solved by your own mohalla.</p>
+      <div class="kpi-grid">
+        <div class="kpi"><span>Total Reports</span><strong id="kpiTotalReports">0</strong></div>
+        <div class="kpi"><span>Fixed</span><strong id="kpiFixed">0</strong></div>
+        <div class="kpi"><span>Tankers in Queue</span><strong id="kpiTankers">0</strong></div>
+      </div>
+    </section>
+
+    <section class="steps-grid" aria-label="How It Works">
+      <div class="step-card">
+        <span class="step-num">1</span>
+        <h3>Ring the Ghanti</h3>
+        <p>Water arrived? Alert your whole street.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">2</span>
+        <h3>Report the Problem</h3>
+        <p>Photo and area, that's it.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">3</span>
+        <h3>Share a Tanker</h3>
+        <p>Split Rs. 5000 with your neighbours.</p>
+      </div>
+    </section>
+
+    <section id="ghantiSection" class="card">
+      <div class="section-title"><span>🔔 Paani Ghanti</span><span class="pill-tag">30m Cooldown</span></div>
+      <select id="ghantiArea" onchange="updateCooldownUI()">
+        <option value="Gulshan Block 5">Gulshan Block 5</option>
+        <option value="North Nazimabad">North Nazimabad</option>
+        <option value="Clifton">Clifton</option>
+        <option value="Korangi">Korangi</option>
+        <option value="Orangi Town">Orangi Town</option>
+        <option value="PECHS">PECHS</option>
+        <option value="FB Area">FB Area</option>
+        <option value="Malir">Malir</option>
+      </select>
+      <div style="margin-top:12px;">
+        <button id="ringBellBtn" class="big-bell-btn" onclick="ringPaaniGhanti()">🔔 Water Arrived at My Home!</button>
+      </div>
+      <div id="cooldownNote" class="cooldown-note"></div>
+      <div id="liveBellBanner" class="live-banner"></div>
+      <div id="bellAlertList" class="alert-list"></div>
+    </section>
+
+    <section id="reportSection" class="card">
+      <div class="section-title"><span>🛠️ Masla Batao</span><span class="pill-tag">Quick Report</span></div>
+      <form id="reportForm">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="issueType">Issue Type</label>
+            <select id="issueType" required>
+              <option value="Pipe Leak">Pipe Leak</option>
+              <option value="Water in Street">Water in Street</option>
+              <option value="No Water Supply">No Water Supply</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="issueArea">Area / Street</label>
+            <input type="text" id="issueArea" placeholder="e.g. Gulshan Block 5, Street 4" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="issuePhoto">Photo (Optional)</label>
+          <input type="file" id="issuePhoto" accept="image/*" />
+          <div id="photoPreviewBox" class="preview-box"><img id="photoPreviewImg" src="" alt="Preview" /></div>
+        </div>
+        <button type="submit" class="btn">📢 Submit Report</button>
+      </form>
+      <div id="reportsList" class="report-list"></div>
+    </section>
+
+    <section id="mapSection" class="card">
+      <div class="section-title"><span>🗺️ Mohalla Map</span><span class="pill-tag">Live Pins</span></div>
+      <div class="filter-bar">
+        <button type="button" class="filter-btn active" onclick="setMapFilter('all', this)">All</button>
+        <button type="button" class="filter-btn" onclick="setMapFilter('new', this)">New</button>
+        <button type="button" class="filter-btn" onclick="setMapFilter('fixed', this)">Fixed</button>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--red)"></i>New Issue</span>
+        <span><i class="dot" style="background:var(--yellow)"></i>In Progress</span>
+        <span><i class="dot" style="background:var(--green)"></i>Fixed</span>
+      </div>
+      <div id="mohallaMap" class="map-box">
+        <div class="map-road-h"></div><div class="map-road-v"></div>
+        <div class="map-label">Karachi Grid • Tap a pin</div>
+      </div>
+      <div id="pinDetailBox" class="pin-detail-box"></div>
+    </section>
+
+    <section id="tankerSection" class="card">
+      <div class="section-title"><span>🚛 Tanker Line</span><span class="pill-tag">Rs. 5000 Split</span></div>
+      <div class="payment-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>🏦 Payment Details</strong>
+          <button type="button" class="btn-secondary" onclick="togglePayEdit()">✏️ Edit</button>
+        </div>
+        <div id="paymentCards" class="payment-grid"></div>
+        <div id="payEditPanel" class="pay-edit-panel">
+          <div class="form-group"><label for="editBank">Bank Account</label><input type="text" id="editBank" /></div>
+          <div class="form-group"><label for="editJazzCash">JazzCash</label><input type="text" id="editJazzCash" /></div>
+          <div class="form-group"><label for="editEasypaisa">Easypaisa</label><input type="text" id="editEasypaisa" /></div>
+          <button type="button" class="btn" onclick="savePaymentDetails()">💾 Save Details</button>
+        </div>
+      </div>
+
+      <form id="tankerForm">
+        <div class="grid-2">
+          <div class="form-group"><label for="tankerName">Your Name</label><input type="text" id="tankerName" placeholder="e.g. Kamran Ahmed" required /></div>
+          <div class="form-group"><label for="tankerArea">Area</label><input type="text" id="tankerArea" placeholder="e.g. Gulshan Block 5" required /></div>
+        </div>
+        <div class="form-group">
+          <label for="tankerChannel">Payment Method</label>
+          <select id="tankerChannel">
+            <option value="Bank Account">Bank Account</option>
+            <option value="JazzCash">JazzCash</option>
+            <option value="Easypaisa">Easypaisa</option>
+          </select>
+        </div>
+        <button type="submit" class="btn">🚰 Join Tanker Queue</button>
+      </form>
+
+      <div id="tokenAlert" class="token-alert"></div>
+      <div id="tankerShareGrid" class="share-grid"></div>
+      <div class="action-row">
+        <button type="button" class="wa-btn" onclick="shareTankerSummaryWhatsApp()">📲 Share Split on WhatsApp</button>
+        <button type="button" class="btn-secondary" onclick="exportReceiptsCSV()">📄 Export CSV</button>
+      </div>
+      <div id="tankerQueueList" class="tanker-queue"></div>
+      <div id="receiptLedger" class="receipt-ledger"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Paani Alert - Made for Karachi</span>
+    <span>Made by Yasir Khan</span>
+  </footer>
+
+  <div id="authModal" class="modal-backdrop" onclick="closeAuthModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h3 id="authModalTitle">👤 Member Login</h3>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Sign in to post alerts, reports & join tanker queue.</p>
+      <div class="auth-tabs">
+        <button id="tabLogin" type="button" class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tabSignup" type="button" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" placeholder="name@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn">Login</button>
+      </form>
+
+      <form id="signupForm" style="display:none;">
+        <div class="form-group">
+          <label for="signupName">Full Name</label>
+          <input type="text" id="signupName" placeholder="Your full name" required />
+        </div>
+        <div class="form-group">
+          <label for="signupArea">Your Area</label>
+          <input type="text" id="signupArea" placeholder="e.g. Gulshan Block 5" required />
+        </div>
+        <div class="form-group">
+          <label for="signupEmail">Email</label>
+          <input type="email" id="signupEmail" placeholder="name@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="signupPass">Create Password</label>
+          <input type="password" id="signupPass" placeholder="At least 6 characters" minlength="6" required />
+        </div>
+        <button type="submit" class="btn">Create Account</button>
+      </form>
+
+      <div class="action-row" style="justify-content:flex-end;">
+        <button type="button" class="btn-secondary" onclick="closeAuthModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="receiptModal" class="modal-backdrop" onclick="closeReceiptModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h3>🧾 Digital Tanker Receipt</h3>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Verified by Backend Ledger</p>
+      <div id="receiptContent" class="receipt-paper"></div>
+      <div class="action-row">
+        <button type="button" class="wa-btn" onclick="shareModalReceiptWhatsApp()">📲 WhatsApp</button>
+        <button type="button" class="btn-secondary" onclick="closeReceiptModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Set to your Render/Railway/VPS origin if serving index.html from a separate static host.
+    const API_BASE = "";
+    const COOLDOWN_MS = 30 * 60 * 1000;
+    const TANKER_PRICE = 5000;
+
+    const THEME_KEY = "paani_alert_theme";
+    const TOKEN_KEY = "paani_alert_jwt";
+    const USER_KEY = "paani_alert_user";
+
+    let authToken = sessionStorage.getItem(TOKEN_KEY) || "";
+    let currentUser = null;
+    try {
+      const rawUser = sessionStorage.getItem(USER_KEY);
+      currentUser = rawUser ? JSON.parse(rawUser) : null;
+    } catch {
+      currentUser = null;
+    }
+
+    let payInfo = { bank: "", jazzcash: "", easypaisa: "" };
+    let bellAlerts = [];
+    let cooldowns = {};
+    let reports = [];
+    let tankers = [];
+    let receipts = [];
+
+    let currentMapFilter = "all";
+    let selectedPinId = null;
+    let uploadedPhotoBase64 = "";
+    let lastAlertMsg = "";
+    let activeReceiptText = "";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("light-mode", localStorage.getItem(THEME_KEY) === "light");
+    }
+    function toggleTheme() {
+      localStorage.setItem(THEME_KEY, document.body.classList.contains("light-mode") ? "dark" : "light");
+      applyTheme();
+    }
+    applyTheme();
+
+    function cleanStr(val, fallback) {
+      if (val === null || val === undefined) return fallback;
+      const s = String(val).trim();
+      return (!s || s.toLowerCase() === "undefined" || s.toLowerCase() === "null") ? fallback : s;
+    }
+
+    function makeWaterSVG(label, color) {
+      const safeLabel = String(label || "Water Issue");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="100%" height="100%" fill="${color}"/><circle cx="80" cy="48" r="22" fill="#fff" opacity="0.85"/><text x="50%" y="92" font-family="sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">${safeLabel}</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    async function apiRequest(endpoint, options = {}) {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+      const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        clearSession();
+        updateAuthUI();
+      }
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function saveSession(token, user) {
+      authToken = token || "";
+      currentUser = user || null;
+      if (authToken) sessionStorage.setItem(TOKEN_KEY, authToken);
+      else sessionStorage.removeItem(TOKEN_KEY);
+      if (currentUser) sessionStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+      else sessionStorage.removeItem(USER_KEY);
+    }
+
+    function clearSession() {
+      saveSession("", null);
+    }
+
+    function openAuthModal(tab = "login") {
+      switchAuthTab(tab);
+      document.getElementById("authModal").style.display = "flex";
+    }
+    function closeAuthModal(e) {
+      if (!e || e.target.id === "authModal") document.getElementById("authModal").style.display = "none";
+    }
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabSignup").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
+      document.getElementById("signupForm").style.display = isLogin ? "none" : "block";
+      document.getElementById("authModalTitle").textContent = isLogin ? "👤 Member Login" : "✨ Create Account";
+    }
+
+    function updateAuthUI() {
+      const authBtn = document.getElementById("authHeaderBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (currentUser && authToken) {
+        const badge = currentUser.role === "admin" ? "👑 " : "👤 ";
+        authBtn.textContent = badge + cleanStr(currentUser.name, "Member");
+        authBtn.className = currentUser.role === "admin" ? "chip-btn admin-on" : "chip-btn";
+        authBtn.onclick = null;
+        logoutBtn.style.display = "inline-block";
+
+        const tankerName = document.getElementById("tankerName");
+        const tankerArea = document.getElementById("tankerArea");
+        const issueArea = document.getElementById("issueArea");
+        if (tankerName && !tankerName.value) tankerName.value = cleanStr(currentUser.name, "");
+        if (tankerArea && !tankerArea.value) tankerArea.value = cleanStr(currentUser.area, "");
+        if (issueArea && !issueArea.value) issueArea.value = cleanStr(currentUser.area, "");
+      } else {
+        authBtn.textContent = "Login / Sign Up";
+        authBtn.className = "auth-btn";
+        authBtn.onclick = () => openAuthModal("login");
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const email = cleanStr(document.getElementById("loginEmail").value, "").toLowerCase();
+      const password = document.getElementById("loginPass").value;
+      try {
+        const data = await apiRequest("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password })
+        });
+        saveSession(data.token, data.user);
+        this.reset();
+        closeAuthModal();
+        updateAuthUI();
+        showToast(`Logged in as ${data.user.name}`);
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("signupForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const name = cleanStr(document.getElementById("signupName").value, "");
+      const area = cleanStr(document.getElementById("signupArea").value, "");
+      const email = cleanStr(document.getElementById("signupEmail").value, "").toLowerCase();
+      const password = document.getElementById("signupPass").value;
+      try {
+        const data = await apiRequest("/api/auth/signup", {
+          method: "POST",
+          body: JSON.stringify({ name, area, email, password })
+        });
+        saveSession(data.token, data.user);
+        this.reset();
+        closeAuthModal();
+        updateAuthUI();
+        showToast(data.user.role === "admin" ? "Admin account created!" : "Account created!");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    function logoutUser() {
+      clearSession();
+      updateAuthUI();
+      showToast("Logged out");
+    }
+
+    function requireLogin(actionLabel) {
+      if (currentUser && authToken) return true;
+      showToast(`Please login or sign up to ${actionLabel}`);
+      openAuthModal("login");
+      return false;
+    }
+
+    function requireAdmin(actionLabel) {
+      if (currentUser && authToken && currentUser.role === "admin") return true;
+      showToast(`Admin role required to ${actionLabel}`);
+      if (!currentUser || !authToken) openAuthModal("login");
+      return false;
+    }
+
+    async function loadState() {
+      try {
+        const state = await apiRequest("/api/state");
+        bellAlerts = Array.isArray(state.alerts)
+          ? state.alerts.map(a => ({ ...a, time: cleanStr(a.time_label || a.time, "Just now") }))
+          : [];
+        reports = Array.isArray(state.reports)
+          ? state.reports.map(r => ({
+              ...r,
+              time: cleanStr(r.time_label || r.time, "Just now"),
+              photo: r.photo || makeWaterSVG(r.type, "#0284c7")
+            }))
+          : [];
+        tankers = Array.isArray(state.tankers)
+          ? state.tankers.map(t => ({ ...t, paid: Boolean(t.paid), time: cleanStr(t.time_label || t.time, "Today") }))
+          : [];
+        receipts = Array.isArray(state.receipts)
+          ? state.receipts.map(r => ({ ...r, time: cleanStr(r.time_label || r.time, "Just now") }))
+          : [];
+        payInfo = {
+          bank: cleanStr(state.payment?.bank, ""),
+          jazzcash: cleanStr(state.payment?.jazzcash, ""),
+          easypaisa: cleanStr(state.payment?.easypaisa, "")
+        };
+
+        cooldowns = {};
+        bellAlerts.forEach(a => {
+          const ts = Number(a.timestamp_ms);
+          if (a.area && Number.isFinite(ts) && (!cooldowns[a.area] || ts > cooldowns[a.area])) {
+            cooldowns[a.area] = ts;
+          }
+        });
+
+        renderAll();
+        updateCooldownUI();
+      } catch (err) {
+        showToast("Backend unreachable: " + err.message);
+      }
+    }
+
+    function openWhatsAppText(text) {
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
+    }
+
+    // 1. PAANI GHANTI
+    function getRemainingCooldown(area) {
+      return Math.max(0, COOLDOWN_MS - (Date.now() - (cooldowns[area] || 0)));
+    }
+    function formatRemaining(ms) {
+      const s = Math.ceil(ms / 1000);
+      return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+    }
+    function updateCooldownUI() {
+      const area = cleanStr(document.getElementById("ghantiArea").value, "Gulshan Block 5");
+      const rem = getRemainingCooldown(area);
+      document.getElementById("ringBellBtn").disabled = rem > 0;
+      document.getElementById("cooldownNote").textContent = rem > 0
+        ? `${area} cooldown: ${formatRemaining(rem)} left`
+        : `Ready to ring for ${area}`;
+    }
+    async function ringPaaniGhanti() {
+      if (!requireLogin("ring the ghanti")) return;
+      const area = cleanStr(document.getElementById("ghantiArea").value, "Gulshan Block 5");
+      if (getRemainingCooldown(area) > 0) return updateCooldownUI();
+      try {
+        const alert = await apiRequest("/api/alerts", {
+          method: "POST",
+          body: JSON.stringify({ area })
+        });
+        lastAlertMsg = `${alert.message} (${alert.time || "Just now"})`;
+        const b = document.getElementById("liveBellBanner");
+        b.style.display = "block";
+        b.innerHTML = `🚨 <strong>LIVE ALERT:</strong> ${alert.message} <div class="action-row"><button type="button" class="wa-btn" onclick="openWhatsAppText(lastAlertMsg)">📲 Share on WhatsApp</button></div>`;
+        showToast("Paani Ghanti rung!");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+    function renderBellAlerts() {
+      document.getElementById("bellAlertList").innerHTML = bellAlerts.length
+        ? bellAlerts.map(i => `<div class="alert-item"><span>💧 <strong>${cleanStr(i?.message, "Water alert")}</strong></span><span class="alert-time">${cleanStr(i?.time, "Just now")}</span></div>`).join("")
+        : `<p style="color:var(--muted);font-size:0.86rem;">No alerts yet.</p>`;
+    }
+
+    // 2. MASLA BATAO
+    document.getElementById("issuePhoto").addEventListener("change", function (e) {
+      const f = e.target.files[0], box = document.getElementById("photoPreviewBox"), img = document.getElementById("photoPreviewImg");
+      if (!f) { uploadedPhotoBase64 = ""; box.style.display = "none"; return; }
+      const r = new FileReader();
+      r.onload = ev => { uploadedPhotoBase64 = ev.target.result; img.src = uploadedPhotoBase64; box.style.display = "block"; };
+      r.readAsDataURL(f);
+    });
+
+    document.getElementById("reportForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!requireLogin("submit a report")) return;
+      const type = cleanStr(document.getElementById("issueType").value, "Pipe Leak");
+      const area = cleanStr(document.getElementById("issueArea").value, "");
+      if (!area) return;
+      try {
+        await apiRequest("/api/reports", {
+          method: "POST",
+          body: JSON.stringify({
+            type,
+            area,
+            photo: uploadedPhotoBase64 || makeWaterSVG(type, "#0284c7")
+          })
+        });
+        this.reset();
+        uploadedPhotoBase64 = "";
+        document.getElementById("photoPreviewBox").style.display = "none";
+        updateAuthUI();
+        showToast("Report submitted");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    function getStatusInfo(s) {
+      if (s === "new") return { label: "New", badgeClass: "badge-new", pinClass: "pin-new" };
+      if (s === "progress") return { label: "In Progress", badgeClass: "badge-progress", pinClass: "pin-progress" };
+      return { label: "Fixed", badgeClass: "badge-fixed", pinClass: "pin-fixed" };
+    }
+
+    async function cycleReportStatus(id) {
+      if (!requireAdmin("change status")) return;
+      const r = reports.find(x => String(x.id) === String(id));
+      if (!r) return;
+      const next = r.status === "new" ? "progress" : r.status === "progress" ? "fixed" : "new";
+      try {
+        await apiRequest(`/api/reports/${encodeURIComponent(id)}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: next })
+        });
+        showToast("Status updated");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function deleteReport(id) {
+      if (!requireAdmin("delete reports")) return;
+      try {
+        await apiRequest(`/api/reports/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (String(selectedPinId) === String(id)) {
+          selectedPinId = null;
+          document.getElementById("pinDetailBox").style.display = "none";
+        }
+        showToast("Report deleted");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function shareReportWhatsApp(id) {
+      const r = reports.find(x => String(x.id) === String(id));
+      if (r) openWhatsAppText(`Paani Alert Report: ${cleanStr(r.type, "Issue")} — ${cleanStr(r.area, "Karachi")} (${getStatusInfo(r.status).label})`);
+    }
+
+    function renderReports() {
+      const el = document.getElementById("reportsList");
+      el.innerHTML = reports.length
+        ? reports.map(rep => {
+            const st = getStatusInfo(rep.status);
+            return `<div class="report-card"><img src="${rep.photo}" alt="${cleanStr(rep.type, "Issue")}" /><div class="report-info"><h4>${cleanStr(rep.type, "Pipe Leak")} — ${cleanStr(rep.area, "Karachi")}</h4><p style="font-size:0.82rem;color:var(--muted);margin:3px 0 6px;">🕒 ${cleanStr(rep.time, "Just now")}</p><span class="badge ${st.badgeClass}">${st.label}</span><div class="action-row"><button type="button" class="mini-btn mini-status" onclick="cycleReportStatus('${rep.id}')">🔄 Status</button><button type="button" class="wa-btn" onclick="shareReportWhatsApp('${rep.id}')">📲 WhatsApp</button><button type="button" class="mini-btn mini-delete" onclick="deleteReport('${rep.id}')">🗑️</button></div></div></div>`;
+          }).join("")
+        : `<p style="color:var(--muted);font-size:0.88rem;">No reports yet.</p>`;
+    }
+
+    // 3. MOHALLA MAP
+    function setMapFilter(f, btn) {
+      currentMapFilter = f;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("pinDetailBox").style.display = "none";
+      selectedPinId = null;
+      renderMap();
+    }
+    function renderMap() {
+      const mapEl = document.getElementById("mohallaMap");
+      mapEl.querySelectorAll(".pin").forEach(p => p.remove());
+      reports.filter(r => currentMapFilter === "all" || r.status === currentMapFilter).forEach(rep => {
+        const st = getStatusInfo(rep.status);
+        const pin = document.createElement("div");
+        pin.className = `pin ${st.pinClass}`;
+        pin.style.left = (Number.isFinite(Number(rep.x)) ? rep.x : 50) + "%";
+        pin.style.top = (Number.isFinite(Number(rep.y)) ? rep.y : 50) + "%";
+        pin.innerHTML = `<div class="pin-head"></div><div class="pin-tag">${cleanStr(rep.area, "Karachi")}</div>`;
+        pin.onclick = () => showPinDetail(rep.id);
+        mapEl.appendChild(pin);
+      });
+      if (selectedPinId) showPinDetail(selectedPinId);
+    }
+    function showPinDetail(id) {
+      const rep = reports.find(r => String(r.id) === String(id));
+      const box = document.getElementById("pinDetailBox");
+      if (!rep) return (box.style.display = "none");
+      selectedPinId = id;
+      const st = getStatusInfo(rep.status);
+      box.style.display = "block";
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong>📍 ${cleanStr(rep.area, "Karachi")} (${cleanStr(rep.type, "Pipe Leak")})</strong><span class="badge ${st.badgeClass}">${st.label}</span></div><p style="font-size:0.8rem;color:var(--muted);margin-top:4px;">🕒 ${cleanStr(rep.time, "Just now")}</p><div class="action-row"><button type="button" class="mini-btn mini-status" onclick="cycleReportStatus('${rep.id}')">🔄 Status</button><button type="button" class="wa-btn" onclick="shareReportWhatsApp('${rep.id}')">📲 WhatsApp</button><button type="button" class="mini-btn mini-delete" onclick="deleteReport('${rep.id}')">🗑️</button></div>`;
+    }
+
+    // 4. TANKER LINE
+    function renderPaymentCards() {
+      const na = "Not set";
+      document.getElementById("paymentCards").innerHTML = `
+        <div class="pay-card"><strong>🏦 Bank Account</strong>${cleanStr(payInfo.bank, na)}</div>
+        <div class="pay-card"><strong>📱 JazzCash</strong>${cleanStr(payInfo.jazzcash, na)}</div>
+        <div class="pay-card"><strong>📲 Easypaisa</strong>${cleanStr(payInfo.easypaisa, na)}</div>
+      `;
+      document.getElementById("editBank").value = payInfo.bank || "";
+      document.getElementById("editJazzCash").value = payInfo.jazzcash || "";
+      document.getElementById("editEasypaisa").value = payInfo.easypaisa || "";
+    }
+    function togglePayEdit() {
+      if (!requireAdmin("edit payment details")) return;
+      const p = document.getElementById("payEditPanel");
+      p.style.display = p.style.display === "block" ? "none" : "block";
+    }
+    async function savePaymentDetails() {
+      if (!requireAdmin("save payment details")) return;
+      const payload = {
+        bank: cleanStr(document.getElementById("editBank").value, ""),
+        jazzcash: cleanStr(document.getElementById("editJazzCash").value, ""),
+        easypaisa: cleanStr(document.getElementById("editEasypaisa").value, "")
+      };
+      try {
+        await apiRequest("/api/settings/payment", {
+          method: "PUT",
+          body: JSON.stringify(payload)
+        });
+        document.getElementById("payEditPanel").style.display = "none";
+        showToast("Payment details saved");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function getAreaGroups() {
+      const g = {};
+      tankers.forEach(t => {
+        const display = cleanStr(t.area, "Karachi");
+        const k = display.toLowerCase();
+        if (!g[k]) g[k] = { displayName: display, count: 0 };
+        g[k].count++;
+      });
+      return Object.values(g);
+    }
+    function getShareForArea(area) {
+      const safeArea = cleanStr(area, "Karachi");
+      const grp = getAreaGroups().find(g => g.displayName.toLowerCase() === safeArea.toLowerCase());
+      return grp && grp.count > 0 ? Math.round(TANKER_PRICE / grp.count) : TANKER_PRICE;
+    }
+
+    document.getElementById("tankerForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!requireLogin("join the tanker queue")) return;
+      const name = cleanStr(document.getElementById("tankerName").value, "");
+      const area = cleanStr(document.getElementById("tankerArea").value, "");
+      const channel = cleanStr(document.getElementById("tankerChannel").value, "Bank Account");
+      if (!name || !area) return;
+      try {
+        const entry = await apiRequest("/api/tankers", {
+          method: "POST",
+          body: JSON.stringify({ name, area, channel })
+        });
+        const box = document.getElementById("tokenAlert");
+        box.style.display = "block";
+        box.textContent = `✅ Queue spot reserved (${area}) • Ref: ${entry.ref}`;
+        this.reset();
+        updateAuthUI();
+        showToast("Added to tanker queue");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    async function toggleTankerPaid(id) {
+      const t = tankers.find(x => String(x.id) === String(id));
+      if (!t) return;
+      if (t.paid) {
+        const latest = receipts.find(r => r.ref === t.ref) || {
+          ref: t.ref, name: t.name, area: t.area, channel: t.channel,
+          amount: getShareForArea(t.area), time: t.time
+        };
+        return openReceiptModal(latest);
+      }
+      if (!requireAdmin("verify payment")) return;
+      try {
+        const rec = await apiRequest(`/api/tankers/${encodeURIComponent(id)}/verify`, { method: "POST" });
+        showToast("Payment verified");
+        await loadState();
+        openReceiptModal(rec);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function openReceiptModal(rec) {
+      const amount = Number.isFinite(Number(rec?.amount)) && Number(rec.amount) > 0 ? Number(rec.amount) : TANKER_PRICE;
+      activeReceiptText = `Paani Alert Receipt\nRef: ${rec.ref}\nName: ${rec.name}\nArea: ${rec.area}\nMethod: ${rec.channel}\nAmount: Rs. ${amount}\nTime: ${rec.time}`;
+      document.getElementById("receiptContent").innerHTML = `<strong>Ref:</strong> ${rec.ref}<br><strong>Name:</strong> ${rec.name}<br><strong>Area:</strong> ${rec.area}<br><strong>Method:</strong> ${rec.channel}<br><strong>Amount:</strong> Rs. ${amount}<br><strong>Time:</strong> ${rec.time}`;
+      document.getElementById("receiptModal").style.display = "flex";
+    }
+    function closeReceiptModal(e) {
+      if (!e || e.target.id === "receiptModal") document.getElementById("receiptModal").style.display = "none";
+    }
+    function shareModalReceiptWhatsApp() {
+      if (activeReceiptText) openWhatsAppText(activeReceiptText);
+    }
+    async function deleteTanker(id) {
+      if (!requireAdmin("delete queue entries")) return;
+      try {
+        await apiRequest(`/api/tankers/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showToast("Entry removed");
+        await loadState();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+    function shareTankerSummaryWhatsApp() {
+      const g = getAreaGroups();
+      if (g.length) {
+        openWhatsAppText(`Tanker Split (Rs. ${TANKER_PRICE}):\n` + g.map(x => `- ${x.displayName}: ${x.count} homes -> Rs. ${Math.round(TANKER_PRICE / x.count)} each`).join("\n"));
+      }
+    }
+    function exportReceiptsCSV() {
+      const rows = [["Ref", "Name", "Area", "Method", "Amount", "Time"], ...receipts.map(r => [r.ref, r.name, r.area, r.channel, r.amount, r.time])];
+      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "paani-alert-receipts.csv";
+      a.click();
+      showToast("CSV exported");
+    }
+
+    function renderTankers() {
+      document.getElementById("tankerQueueList").innerHTML = tankers.length
+        ? tankers.map((t, i) => `<div class="queue-item"><div class="report-info"><strong>${cleanStr(t.name, "Resident")}</strong> <span style="color:var(--muted);">(${cleanStr(t.area, "Karachi")} • ${cleanStr(t.channel, "Bank Account")} • Rs. ${getShareForArea(t.area)})</span><br><span style="font-size:0.78rem;color:var(--muted);">🕒 ${cleanStr(t.time, "Today")}</span><br><span class="ref-code">Ref: ${cleanStr(t.ref, "")}</span> <span class="badge ${t.paid ? "badge-paid" : "badge-pending"}">${t.paid ? "Paid" : "Pending"}</span></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="queue-num">#${i + 1}</span><button type="button" class="mini-btn mini-pay" onclick="toggleTankerPaid('${t.id}')">${t.paid ? "🧾 Receipt" : "✅ Verify Paid"}</button><button type="button" class="mini-btn mini-delete" onclick="deleteTanker('${t.id}')">🗑️</button></div></div>`).join("")
+        : `<p style="color:var(--muted);font-size:0.88rem;">Queue is empty.</p>`;
+
+      document.getElementById("tankerShareGrid").innerHTML = getAreaGroups()
+        .map(g => `<div class="share-box"><strong>🏘️ ${g.displayName}</strong><p style="margin-top:4px;color:var(--muted);">Tanker: Rs. ${TANKER_PRICE} | Homes: ${g.count}<br><strong style="color:var(--text);">Per Home: Rs. ${Math.round(TANKER_PRICE / g.count)}</strong></p></div>`)
+        .join("");
+    }
+    function renderReceiptLedger() {
+      const box = document.getElementById("receiptLedger");
+      box.innerHTML = receipts.length
+        ? receipts.slice(0, 8).map(r => `<div class="receipt-ledger-row"><span><strong>${cleanStr(r.ref, "")}</strong> — ${cleanStr(r.name, "Resident")} (${cleanStr(r.area, "Karachi")}, ${cleanStr(r.channel, "Bank Account")}) • ${cleanStr(r.time, "")}</span><span><strong>Rs. ${Number(r.amount) || TANKER_PRICE}</strong></span></div>`).join("")
+        : `<span style="color:var(--muted);">No verified receipts yet.</span>`;
+    }
+    function renderKPIs() {
+      document.getElementById("kpiTotalReports").textContent = reports.length;
+      document.getElementById("kpiFixed").textContent = reports.filter(r => r.status === "fixed").length;
+      document.getElementById("kpiTankers").textContent = tankers.length;
+    }
+    function renderAll() {
+      renderKPIs();
+      renderBellAlerts();
+      renderReports();
+      renderMap();
+      renderTankers();
+      renderReceiptLedger();
+    }
+
+    updateAuthUI();
+    renderPaymentCards();
+    renderAll();
+    updateCooldownUI();
+    loadState();
+    setInterval(updateCooldownUI, 1000);
+  </script>
+</body>
+</html>
