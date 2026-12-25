@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -286,6 +285,7 @@
         <a href="#tankerSection" class="nav-link">Tanker</a>
         <button id="authHeaderBtn" type="button" class="auth-btn" onclick="openAuthModal('login')">Login / Sign Up</button>
         <button id="logoutBtn" type="button" class="chip-btn" style="display:none;" onclick="logoutUser()">Logout</button>
+        <button id="adminToggleBtn" type="button" class="chip-btn" style="display:none;" onclick="toggleAdminMode()">Admin: Off</button>
         <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme">☀️ / 🌙</button>
       </nav>
     </div>
@@ -436,7 +436,7 @@
   <div id="authModal" class="modal-backdrop" onclick="closeAuthModal(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <h3 id="authModalTitle">👤 Member Login</h3>
-      <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Sign in to post alerts, reports & join tanker queue.</p>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Sign in with Email & Password to post alerts, reports and join tanker queue.</p>
       <div class="auth-tabs">
         <button id="tabLogin" type="button" class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
         <button id="tabSignup" type="button" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
@@ -483,7 +483,7 @@
   <div id="receiptModal" class="modal-backdrop" onclick="closeReceiptModal(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <h3>🧾 Digital Tanker Receipt</h3>
-      <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Verified by Backend Ledger</p>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Verified Ledger Receipt</p>
       <div id="receiptContent" class="receipt-paper"></div>
       <div class="action-row">
         <button type="button" class="wa-btn" onclick="shareModalReceiptWhatsApp()">📲 WhatsApp</button>
@@ -494,31 +494,121 @@
 
   <div id="toast" class="toast"></div>
 
-  <script>
-    // Set to your Render/Railway/VPS origin if serving index.html from a separate static host.
-    const API_BASE = "";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      query,
+      orderBy,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Paste your Firebase config object here from Firebase Console -> Project settings
+    const FIREBASE_CONFIG = {
+      apiKey: "PASTE_API_KEY",
+      authDomain: "PASTE_AUTH_DOMAIN",
+      projectId: "PASTE_PROJECT_ID",
+      storageBucket: "PASTE_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
+      appId: "PASTE_APP_ID"
+    };
+
     const COOLDOWN_MS = 30 * 60 * 1000;
     const TANKER_PRICE = 5000;
 
-    const THEME_KEY = "paani_alert_theme";
-    const TOKEN_KEY = "paani_alert_jwt";
-    const USER_KEY = "paani_alert_user";
+    const STORAGE_KEYS = {
+      THEME: "paani_alert_theme_v1",
+      ADMIN_EMAIL: "paani_alert_admin_email_v1",
+      PROFILE_MAP: "paani_alert_profiles_v1",
+      BELLS: "paani_alert_bells_v1",
+      COOLDOWNS: "paani_alert_cooldowns_v1",
+      TANKERS: "paani_alert_tankers_v1",
+      PAY_INFO: "paani_alert_pay_info_v1",
+      RECEIPTS: "paani_alert_receipts_v1"
+    };
 
-    let authToken = sessionStorage.getItem(TOKEN_KEY) || "";
-    let currentUser = null;
-    try {
-      const rawUser = sessionStorage.getItem(USER_KEY);
-      currentUser = rawUser ? JSON.parse(rawUser) : null;
-    } catch {
-      currentUser = null;
+    function cleanStr(val, fallback) {
+      if (val === null || val === undefined) return fallback;
+      const s = String(val).trim();
+      return (!s || s.toLowerCase() === "undefined" || s.toLowerCase() === "null") ? fallback : s;
     }
 
-    let payInfo = { bank: "", jazzcash: "", easypaisa: "" };
-    let bellAlerts = [];
-    let cooldowns = {};
+    function safeParse(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function makeWaterSVG(label, color) {
+      const safeLabel = cleanStr(label, "Water Issue");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="100%" height="100%" fill="${color}"/><circle cx="80" cy="48" r="22" fill="#fff" opacity="0.85"/><text x="50%" y="92" font-family="sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">${safeLabel}</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function buildRefCode(area) {
+      const safeArea = cleanStr(area, "KHI");
+      const prefix = safeArea.replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase() || "KHI";
+      return `PA-${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return (
+        now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+        " • " +
+        now.toLocaleDateString([], { day: "2-digit", month: "short" })
+      );
+    }
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const reportsCol = collection(db, "reports");
+
+    let profileMap = safeParse(STORAGE_KEYS.PROFILE_MAP, {});
+    if (!profileMap || typeof profileMap !== "object") profileMap = {};
+
+    let adminEmail = cleanStr(localStorage.getItem(STORAGE_KEYS.ADMIN_EMAIL), "").toLowerCase();
+    let currentUser = null;
+    let adminMode = false;
+
+    let payInfo = {
+      bank: "",
+      jazzcash: "",
+      easypaisa: "",
+      ...safeParse(STORAGE_KEYS.PAY_INFO, {})
+    };
+
+    let bellAlerts = safeParse(STORAGE_KEYS.BELLS, []);
+    if (!Array.isArray(bellAlerts)) bellAlerts = [];
+
+    let cooldowns = safeParse(STORAGE_KEYS.COOLDOWNS, {});
+    if (!cooldowns || typeof cooldowns !== "object") cooldowns = {};
+
     let reports = [];
-    let tankers = [];
-    let receipts = [];
+
+    let tankers = safeParse(STORAGE_KEYS.TANKERS, []);
+    if (!Array.isArray(tankers)) tankers = [];
+
+    let receipts = safeParse(STORAGE_KEYS.RECEIPTS, []);
+    if (!Array.isArray(receipts)) receipts = [];
 
     let currentMapFilter = "all";
     let selectedPinId = null;
@@ -528,119 +618,121 @@
 
     function showToast(msg) {
       const t = document.getElementById("toast");
-      t.textContent = msg;
+      t.textContent = cleanStr(msg, "Done");
       t.classList.add("show");
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
     }
 
     function applyTheme() {
-      document.body.classList.toggle("light-mode", localStorage.getItem(THEME_KEY) === "light");
+      document.body.classList.toggle("light-mode", localStorage.getItem(STORAGE_KEYS.THEME) === "light");
     }
-    function toggleTheme() {
-      localStorage.setItem(THEME_KEY, document.body.classList.contains("light-mode") ? "dark" : "light");
+    window.toggleTheme = function () {
+      localStorage.setItem(STORAGE_KEYS.THEME, document.body.classList.contains("light-mode") ? "dark" : "light");
       applyTheme();
-    }
+    };
     applyTheme();
 
-    function cleanStr(val, fallback) {
-      if (val === null || val === undefined) return fallback;
-      const s = String(val).trim();
-      return (!s || s.toLowerCase() === "undefined" || s.toLowerCase() === "null") ? fallback : s;
-    }
-
-    function makeWaterSVG(label, color) {
-      const safeLabel = String(label || "Water Issue");
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="100%" height="100%" fill="${color}"/><circle cx="80" cy="48" r="22" fill="#fff" opacity="0.85"/><text x="50%" y="92" font-family="sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">${safeLabel}</text></svg>`;
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-    }
-
-    async function apiRequest(endpoint, options = {}) {
-      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
-
-      const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        clearSession();
-        updateAuthUI();
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROFILE_MAP, JSON.stringify(profileMap));
+        if (adminEmail) localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL, adminEmail);
+        localStorage.setItem(STORAGE_KEYS.PAY_INFO, JSON.stringify(payInfo));
+        localStorage.setItem(STORAGE_KEYS.BELLS, JSON.stringify(bellAlerts));
+        localStorage.setItem(STORAGE_KEYS.COOLDOWNS, JSON.stringify(cooldowns));
+        localStorage.setItem(STORAGE_KEYS.TANKERS, JSON.stringify(tankers));
+        localStorage.setItem(STORAGE_KEYS.RECEIPTS, JSON.stringify(receipts));
+      } catch {
+        showToast("Storage limit reached. Use a smaller photo.");
       }
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
+    }
+
+    function isCurrentUserAdmin() {
+      if (!currentUser || !currentUser.email) return false;
+      const email = currentUser.email.toLowerCase();
+      if (!adminEmail) {
+        adminEmail = email;
+        localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL, adminEmail);
       }
-      return data;
+      return email === adminEmail;
     }
 
-    function saveSession(token, user) {
-      authToken = token || "";
-      currentUser = user || null;
-      if (authToken) sessionStorage.setItem(TOKEN_KEY, authToken);
-      else sessionStorage.removeItem(TOKEN_KEY);
-      if (currentUser) sessionStorage.setItem(USER_KEY, JSON.stringify(currentUser));
-      else sessionStorage.removeItem(USER_KEY);
-    }
-
-    function clearSession() {
-      saveSession("", null);
-    }
-
-    function openAuthModal(tab = "login") {
+    window.openAuthModal = function (tab = "login") {
       switchAuthTab(tab);
       document.getElementById("authModal").style.display = "flex";
-    }
-    function closeAuthModal(e) {
+    };
+    window.closeAuthModal = function (e) {
       if (!e || e.target.id === "authModal") document.getElementById("authModal").style.display = "none";
-    }
-    function switchAuthTab(tab) {
+    };
+    window.switchAuthTab = function (tab) {
       const isLogin = tab === "login";
       document.getElementById("tabLogin").classList.toggle("active", isLogin);
       document.getElementById("tabSignup").classList.toggle("active", !isLogin);
       document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
       document.getElementById("signupForm").style.display = isLogin ? "none" : "block";
       document.getElementById("authModalTitle").textContent = isLogin ? "👤 Member Login" : "✨ Create Account";
-    }
+    };
 
     function updateAuthUI() {
       const authBtn = document.getElementById("authHeaderBtn");
       const logoutBtn = document.getElementById("logoutBtn");
-      if (currentUser && authToken) {
-        const badge = currentUser.role === "admin" ? "👑 " : "👤 ";
-        authBtn.textContent = badge + cleanStr(currentUser.name, "Member");
-        authBtn.className = currentUser.role === "admin" ? "chip-btn admin-on" : "chip-btn";
+      const adminBtn = document.getElementById("adminToggleBtn");
+
+      if (currentUser) {
+        const email = cleanStr(currentUser.email, "").toLowerCase();
+        const savedProfile = profileMap[email] || {};
+        const name = cleanStr(currentUser.displayName || savedProfile.name, email.split("@")[0] || "Member");
+        const area = cleanStr(savedProfile.area, "");
+        const canAdmin = isCurrentUserAdmin();
+
+        authBtn.textContent = (canAdmin ? "👑 " : "👤 ") + name;
+        authBtn.className = canAdmin && adminMode ? "chip-btn admin-on" : "chip-btn";
         authBtn.onclick = null;
         logoutBtn.style.display = "inline-block";
+
+        if (canAdmin) {
+          adminBtn.style.display = "inline-block";
+          adminBtn.textContent = adminMode ? "Admin: On" : "Admin: Off";
+          adminBtn.className = adminMode ? "chip-btn admin-on" : "chip-btn";
+        } else {
+          adminBtn.style.display = "none";
+          adminMode = false;
+        }
 
         const tankerName = document.getElementById("tankerName");
         const tankerArea = document.getElementById("tankerArea");
         const issueArea = document.getElementById("issueArea");
-        if (tankerName && !tankerName.value) tankerName.value = cleanStr(currentUser.name, "");
-        if (tankerArea && !tankerArea.value) tankerArea.value = cleanStr(currentUser.area, "");
-        if (issueArea && !issueArea.value) issueArea.value = cleanStr(currentUser.area, "");
+        if (tankerName && !tankerName.value) tankerName.value = name;
+        if (tankerArea && !tankerArea.value) tankerArea.value = area;
+        if (issueArea && !issueArea.value) issueArea.value = area;
       } else {
         authBtn.textContent = "Login / Sign Up";
         authBtn.className = "auth-btn";
-        authBtn.onclick = () => openAuthModal("login");
+        authBtn.onclick = () => window.openAuthModal("login");
         logoutBtn.style.display = "none";
+        adminBtn.style.display = "none";
+        adminMode = false;
       }
     }
+
+    window.toggleAdminMode = function () {
+      if (!isCurrentUserAdmin()) return;
+      adminMode = !adminMode;
+      updateAuthUI();
+      showToast(adminMode ? "Admin controls enabled" : "Admin controls paused");
+    };
 
     document.getElementById("loginForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const email = cleanStr(document.getElementById("loginEmail").value, "").toLowerCase();
       const password = document.getElementById("loginPass").value;
       try {
-        const data = await apiRequest("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email, password })
-        });
-        saveSession(data.token, data.user);
+        await signInWithEmailAndPassword(auth, email, password);
         this.reset();
-        closeAuthModal();
-        updateAuthUI();
-        showToast(`Logged in as ${data.user.name}`);
-        await loadState();
+        window.closeAuthModal();
+        showToast("Logged in");
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message || "Login failed");
       }
     });
 
@@ -650,134 +742,129 @@
       const area = cleanStr(document.getElementById("signupArea").value, "");
       const email = cleanStr(document.getElementById("signupEmail").value, "").toLowerCase();
       const password = document.getElementById("signupPass").value;
+
+      if (!name || !area || !email || password.length < 6) {
+        showToast("Please complete all fields");
+        return;
+      }
       try {
-        const data = await apiRequest("/api/auth/signup", {
-          method: "POST",
-          body: JSON.stringify({ name, area, email, password })
-        });
-        saveSession(data.token, data.user);
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        profileMap[email] = { name, area };
+        if (!adminEmail) {
+          adminEmail = email;
+          localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL, adminEmail);
+        }
+        saveLocalState();
         this.reset();
-        closeAuthModal();
+        window.closeAuthModal();
         updateAuthUI();
-        showToast(data.user.role === "admin" ? "Admin account created!" : "Account created!");
-        await loadState();
+        showToast("Account created");
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message || "Sign up failed");
       }
     });
 
-    function logoutUser() {
-      clearSession();
+    window.logoutUser = async function () {
+      try {
+        await signOut(auth);
+        adminMode = false;
+        showToast("Logged out");
+      } catch (err) {
+        showToast(err.message || "Logout failed");
+      }
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      adminMode = isCurrentUserAdmin();
       updateAuthUI();
-      showToast("Logged out");
-    }
+    });
 
     function requireLogin(actionLabel) {
-      if (currentUser && authToken) return true;
+      if (currentUser) return true;
       showToast(`Please login or sign up to ${actionLabel}`);
-      openAuthModal("login");
+      window.openAuthModal("login");
       return false;
     }
 
     function requireAdmin(actionLabel) {
-      if (currentUser && authToken && currentUser.role === "admin") return true;
-      showToast(`Admin role required to ${actionLabel}`);
-      if (!currentUser || !authToken) openAuthModal("login");
+      if (isCurrentUserAdmin() && adminMode) return true;
+      if (isCurrentUserAdmin() && !adminMode) {
+        showToast(`Turn Admin: On to ${actionLabel}`);
+        return false;
+      }
+      showToast(`Admin account required to ${actionLabel}`);
+      if (!currentUser) window.openAuthModal("login");
       return false;
     }
 
-    async function loadState() {
-      try {
-        const state = await apiRequest("/api/state");
-        bellAlerts = Array.isArray(state.alerts)
-          ? state.alerts.map(a => ({ ...a, time: cleanStr(a.time_label || a.time, "Just now") }))
-          : [];
-        reports = Array.isArray(state.reports)
-          ? state.reports.map(r => ({
-              ...r,
-              time: cleanStr(r.time_label || r.time, "Just now"),
-              photo: r.photo || makeWaterSVG(r.type, "#0284c7")
-            }))
-          : [];
-        tankers = Array.isArray(state.tankers)
-          ? state.tankers.map(t => ({ ...t, paid: Boolean(t.paid), time: cleanStr(t.time_label || t.time, "Today") }))
-          : [];
-        receipts = Array.isArray(state.receipts)
-          ? state.receipts.map(r => ({ ...r, time: cleanStr(r.time_label || r.time, "Just now") }))
-          : [];
-        payInfo = {
-          bank: cleanStr(state.payment?.bank, ""),
-          jazzcash: cleanStr(state.payment?.jazzcash, ""),
-          easypaisa: cleanStr(state.payment?.easypaisa, "")
-        };
-
-        cooldowns = {};
-        bellAlerts.forEach(a => {
-          const ts = Number(a.timestamp_ms);
-          if (a.area && Number.isFinite(ts) && (!cooldowns[a.area] || ts > cooldowns[a.area])) {
-            cooldowns[a.area] = ts;
-          }
-        });
-
-        renderAll();
-        updateCooldownUI();
-      } catch (err) {
-        showToast("Backend unreachable: " + err.message);
-      }
-    }
-
-    function openWhatsAppText(text) {
-      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
-    }
+    window.openWhatsAppText = function (text) {
+      window.open("https://wa.me/?text=" + encodeURIComponent(cleanStr(text, "")), "_blank", "noopener,noreferrer");
+    };
 
     // 1. PAANI GHANTI
     function getRemainingCooldown(area) {
-      return Math.max(0, COOLDOWN_MS - (Date.now() - (cooldowns[area] || 0)));
+      const last = Number(cooldowns[area] || 0);
+      return Math.max(0, COOLDOWN_MS - (Date.now() - last));
     }
     function formatRemaining(ms) {
       const s = Math.ceil(ms / 1000);
       return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
     }
-    function updateCooldownUI() {
+    window.updateCooldownUI = function () {
       const area = cleanStr(document.getElementById("ghantiArea").value, "Gulshan Block 5");
       const rem = getRemainingCooldown(area);
       document.getElementById("ringBellBtn").disabled = rem > 0;
       document.getElementById("cooldownNote").textContent = rem > 0
         ? `${area} cooldown: ${formatRemaining(rem)} left`
         : `Ready to ring for ${area}`;
-    }
-    async function ringPaaniGhanti() {
+    };
+    window.ringPaaniGhanti = function () {
       if (!requireLogin("ring the ghanti")) return;
       const area = cleanStr(document.getElementById("ghantiArea").value, "Gulshan Block 5");
-      if (getRemainingCooldown(area) > 0) return updateCooldownUI();
-      try {
-        const alert = await apiRequest("/api/alerts", {
-          method: "POST",
-          body: JSON.stringify({ area })
-        });
-        lastAlertMsg = `${alert.message} (${alert.time || "Just now"})`;
-        const b = document.getElementById("liveBellBanner");
-        b.style.display = "block";
-        b.innerHTML = `🚨 <strong>LIVE ALERT:</strong> ${alert.message} <div class="action-row"><button type="button" class="wa-btn" onclick="openWhatsAppText(lastAlertMsg)">📲 Share on WhatsApp</button></div>`;
-        showToast("Paani Ghanti rung!");
-        await loadState();
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
+      if (getRemainingCooldown(area) > 0) return window.updateCooldownUI();
+
+      const time = getCurrentTime();
+      const sender = cleanStr(currentUser.displayName || (currentUser.email || "").split("@")[0], "Resident");
+      const message = `Water arrived in ${area}! Turn on your motor. (${sender})`;
+      lastAlertMsg = `${message} (${time})`;
+
+      cooldowns[area] = Date.now();
+      bellAlerts.unshift({ id: "a_" + Date.now(), area, message, time });
+      bellAlerts = bellAlerts.slice(0, 50);
+      saveLocalState();
+
+      const b = document.getElementById("liveBellBanner");
+      b.style.display = "block";
+      b.innerHTML = `🚨 <strong>LIVE ALERT:</strong> ${message} <div class="action-row"><button type="button" class="wa-btn" onclick="openWhatsAppText(lastAlertMsg)">📲 Share on WhatsApp</button></div>`;
+      renderBellAlerts();
+      window.updateCooldownUI();
+      showToast("Paani Ghanti rung");
+    };
     function renderBellAlerts() {
       document.getElementById("bellAlertList").innerHTML = bellAlerts.length
-        ? bellAlerts.map(i => `<div class="alert-item"><span>💧 <strong>${cleanStr(i?.message, "Water alert")}</strong></span><span class="alert-time">${cleanStr(i?.time, "Just now")}</span></div>`).join("")
+        ? bellAlerts.map(i => `<div class="alert-item"><span>💧 <strong>${cleanStr(i && i.message, "Water alert")}</strong></span><span class="alert-time">${cleanStr(i && i.time, "Just now")}</span></div>`).join("")
         : `<p style="color:var(--muted);font-size:0.86rem;">No alerts yet.</p>`;
     }
 
-    // 2. MASLA BATAO
+    // 2. MASLA BATAO (FIRESTORE "reports" COLLECTION)
     document.getElementById("issuePhoto").addEventListener("change", function (e) {
-      const f = e.target.files[0], box = document.getElementById("photoPreviewBox"), img = document.getElementById("photoPreviewImg");
-      if (!f) { uploadedPhotoBase64 = ""; box.style.display = "none"; return; }
-      const r = new FileReader();
-      r.onload = ev => { uploadedPhotoBase64 = ev.target.result; img.src = uploadedPhotoBase64; box.style.display = "block"; };
-      r.readAsDataURL(f);
+      const f = e.target.files[0];
+      const box = document.getElementById("photoPreviewBox");
+      const img = document.getElementById("photoPreviewImg");
+      if (!f) {
+        uploadedPhotoBase64 = "";
+        box.style.display = "none";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        uploadedPhotoBase64 = ev.target.result;
+        img.src = uploadedPhotoBase64;
+        box.style.display = "block";
+      };
+      reader.readAsDataURL(f);
     });
 
     document.getElementById("reportForm").addEventListener("submit", async function (e) {
@@ -786,25 +873,49 @@
       const type = cleanStr(document.getElementById("issueType").value, "Pipe Leak");
       const area = cleanStr(document.getElementById("issueArea").value, "");
       if (!area) return;
+
+      const photo = uploadedPhotoBase64 || makeWaterSVG(type, "#0284c7");
+      const payload = {
+        type,
+        area,
+        status: "new",
+        time: getCurrentTime(),
+        x: Math.floor(Math.random() * 72) + 14,
+        y: Math.floor(Math.random() * 68) + 16,
+        photo: photo.length > 700000 ? makeWaterSVG(type, "#0284c7") : photo,
+        userId: currentUser.uid,
+        userEmail: cleanStr(currentUser.email, ""),
+        createdAt: serverTimestamp()
+      };
+
       try {
-        await apiRequest("/api/reports", {
-          method: "POST",
-          body: JSON.stringify({
-            type,
-            area,
-            photo: uploadedPhotoBase64 || makeWaterSVG(type, "#0284c7")
-          })
-        });
+        await addDoc(reportsCol, payload);
         this.reset();
         uploadedPhotoBase64 = "";
         document.getElementById("photoPreviewBox").style.display = "none";
         updateAuthUI();
-        showToast("Report submitted");
-        await loadState();
+        showToast("Report saved to Firestore");
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message || "Failed to submit report");
       }
     });
+
+    function subscribeReports() {
+      const q = query(reportsCol, orderBy("createdAt", "desc"));
+      onSnapshot(
+        q,
+        (snap) => {
+          reports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAll();
+        },
+        () => {
+          onSnapshot(reportsCol, (snap) => {
+            reports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderAll();
+          });
+        }
+      );
+    }
 
     function getStatusInfo(s) {
       if (s === "new") return { label: "New", badgeClass: "badge-new", pinClass: "pin-new" };
@@ -812,62 +923,60 @@
       return { label: "Fixed", badgeClass: "badge-fixed", pinClass: "pin-fixed" };
     }
 
-    async function cycleReportStatus(id) {
-      if (!requireAdmin("change status")) return;
+    window.cycleReportStatus = async function (id) {
+      if (!requireAdmin("change report status")) return;
       const r = reports.find(x => String(x.id) === String(id));
       if (!r) return;
       const next = r.status === "new" ? "progress" : r.status === "progress" ? "fixed" : "new";
       try {
-        await apiRequest(`/api/reports/${encodeURIComponent(id)}/status`, {
-          method: "PATCH",
-          body: JSON.stringify({ status: next })
-        });
+        await updateDoc(doc(db, "reports", id), { status: next });
         showToast("Status updated");
-        await loadState();
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message || "Update failed");
       }
-    }
+    };
 
-    async function deleteReport(id) {
+    window.deleteReport = async function (id) {
       if (!requireAdmin("delete reports")) return;
       try {
-        await apiRequest(`/api/reports/${encodeURIComponent(id)}`, { method: "DELETE" });
+        await deleteDoc(doc(db, "reports", id));
         if (String(selectedPinId) === String(id)) {
           selectedPinId = null;
           document.getElementById("pinDetailBox").style.display = "none";
         }
         showToast("Report deleted");
-        await loadState();
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message || "Delete failed");
       }
-    }
+    };
 
-    function shareReportWhatsApp(id) {
+    window.shareReportWhatsApp = function (id) {
       const r = reports.find(x => String(x.id) === String(id));
-      if (r) openWhatsAppText(`Paani Alert Report: ${cleanStr(r.type, "Issue")} — ${cleanStr(r.area, "Karachi")} (${getStatusInfo(r.status).label})`);
-    }
+      if (r) {
+        window.openWhatsAppText(`Paani Alert Report: ${cleanStr(r.type, "Issue")} — ${cleanStr(r.area, "Karachi")} (${getStatusInfo(r.status).label})`);
+      }
+    };
 
     function renderReports() {
       const el = document.getElementById("reportsList");
       el.innerHTML = reports.length
         ? reports.map(rep => {
             const st = getStatusInfo(rep.status);
-            return `<div class="report-card"><img src="${rep.photo}" alt="${cleanStr(rep.type, "Issue")}" /><div class="report-info"><h4>${cleanStr(rep.type, "Pipe Leak")} — ${cleanStr(rep.area, "Karachi")}</h4><p style="font-size:0.82rem;color:var(--muted);margin:3px 0 6px;">🕒 ${cleanStr(rep.time, "Just now")}</p><span class="badge ${st.badgeClass}">${st.label}</span><div class="action-row"><button type="button" class="mini-btn mini-status" onclick="cycleReportStatus('${rep.id}')">🔄 Status</button><button type="button" class="wa-btn" onclick="shareReportWhatsApp('${rep.id}')">📲 WhatsApp</button><button type="button" class="mini-btn mini-delete" onclick="deleteReport('${rep.id}')">🗑️</button></div></div></div>`;
+            const photo = cleanStr(rep.photo, makeWaterSVG(rep.type, "#0284c7"));
+            return `<div class="report-card"><img src="${photo}" alt="${cleanStr(rep.type, "Issue")}" /><div class="report-info"><h4>${cleanStr(rep.type, "Pipe Leak")} — ${cleanStr(rep.area, "Karachi")}</h4><p style="font-size:0.82rem;color:var(--muted);margin:3px 0 6px;">🕒 ${cleanStr(rep.time, "Just now")}</p><span class="badge ${st.badgeClass}">${st.label}</span><div class="action-row"><button type="button" class="mini-btn mini-status" onclick="cycleReportStatus('${rep.id}')">🔄 Status</button><button type="button" class="wa-btn" onclick="shareReportWhatsApp('${rep.id}')">📲 WhatsApp</button><button type="button" class="mini-btn mini-delete" onclick="deleteReport('${rep.id}')">🗑️</button></div></div></div>`;
           }).join("")
         : `<p style="color:var(--muted);font-size:0.88rem;">No reports yet.</p>`;
     }
 
     // 3. MOHALLA MAP
-    function setMapFilter(f, btn) {
+    window.setMapFilter = function (f, btn) {
       currentMapFilter = f;
       document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById("pinDetailBox").style.display = "none";
       selectedPinId = null;
       renderMap();
-    }
+    };
     function renderMap() {
       const mapEl = document.getElementById("mohallaMap");
       mapEl.querySelectorAll(".pin").forEach(p => p.remove());
@@ -875,8 +984,8 @@
         const st = getStatusInfo(rep.status);
         const pin = document.createElement("div");
         pin.className = `pin ${st.pinClass}`;
-        pin.style.left = (Number.isFinite(Number(rep.x)) ? rep.x : 50) + "%";
-        pin.style.top = (Number.isFinite(Number(rep.y)) ? rep.y : 50) + "%";
+        pin.style.left = (Number.isFinite(Number(rep.x)) ? Number(rep.x) : 50) + "%";
+        pin.style.top = (Number.isFinite(Number(rep.y)) ? Number(rep.y) : 50) + "%";
         pin.innerHTML = `<div class="pin-head"></div><div class="pin-tag">${cleanStr(rep.area, "Karachi")}</div>`;
         pin.onclick = () => showPinDetail(rep.id);
         mapEl.appendChild(pin);
@@ -886,7 +995,10 @@
     function showPinDetail(id) {
       const rep = reports.find(r => String(r.id) === String(id));
       const box = document.getElementById("pinDetailBox");
-      if (!rep) return (box.style.display = "none");
+      if (!rep) {
+        box.style.display = "none";
+        return;
+      }
       selectedPinId = id;
       const st = getStatusInfo(rep.status);
       box.style.display = "block";
@@ -901,39 +1013,32 @@
         <div class="pay-card"><strong>📱 JazzCash</strong>${cleanStr(payInfo.jazzcash, na)}</div>
         <div class="pay-card"><strong>📲 Easypaisa</strong>${cleanStr(payInfo.easypaisa, na)}</div>
       `;
-      document.getElementById("editBank").value = payInfo.bank || "";
-      document.getElementById("editJazzCash").value = payInfo.jazzcash || "";
-      document.getElementById("editEasypaisa").value = payInfo.easypaisa || "";
+      document.getElementById("editBank").value = cleanStr(payInfo.bank, "");
+      document.getElementById("editJazzCash").value = cleanStr(payInfo.jazzcash, "");
+      document.getElementById("editEasypaisa").value = cleanStr(payInfo.easypaisa, "");
     }
-    function togglePayEdit() {
+    window.togglePayEdit = function () {
       if (!requireAdmin("edit payment details")) return;
       const p = document.getElementById("payEditPanel");
       p.style.display = p.style.display === "block" ? "none" : "block";
-    }
-    async function savePaymentDetails() {
+    };
+    window.savePaymentDetails = function () {
       if (!requireAdmin("save payment details")) return;
-      const payload = {
+      payInfo = {
         bank: cleanStr(document.getElementById("editBank").value, ""),
         jazzcash: cleanStr(document.getElementById("editJazzCash").value, ""),
         easypaisa: cleanStr(document.getElementById("editEasypaisa").value, "")
       };
-      try {
-        await apiRequest("/api/settings/payment", {
-          method: "PUT",
-          body: JSON.stringify(payload)
-        });
-        document.getElementById("payEditPanel").style.display = "none";
-        showToast("Payment details saved");
-        await loadState();
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
+      saveLocalState();
+      renderPaymentCards();
+      document.getElementById("payEditPanel").style.display = "none";
+      showToast("Payment details saved");
+    };
 
     function getAreaGroups() {
       const g = {};
       tankers.forEach(t => {
-        const display = cleanStr(t.area, "Karachi");
+        const display = cleanStr(t && t.area, "Karachi");
         const k = display.toLowerCase();
         if (!g[k]) g[k] = { displayName: display, count: 0 };
         g[k].count++;
@@ -946,92 +1051,120 @@
       return grp && grp.count > 0 ? Math.round(TANKER_PRICE / grp.count) : TANKER_PRICE;
     }
 
-    document.getElementById("tankerForm").addEventListener("submit", async function (e) {
+    document.getElementById("tankerForm").addEventListener("submit", function (e) {
       e.preventDefault();
       if (!requireLogin("join the tanker queue")) return;
       const name = cleanStr(document.getElementById("tankerName").value, "");
       const area = cleanStr(document.getElementById("tankerArea").value, "");
       const channel = cleanStr(document.getElementById("tankerChannel").value, "Bank Account");
       if (!name || !area) return;
-      try {
-        const entry = await apiRequest("/api/tankers", {
-          method: "POST",
-          body: JSON.stringify({ name, area, channel })
-        });
-        const box = document.getElementById("tokenAlert");
-        box.style.display = "block";
-        box.textContent = `✅ Queue spot reserved (${area}) • Ref: ${entry.ref}`;
-        this.reset();
-        updateAuthUI();
-        showToast("Added to tanker queue");
-        await loadState();
-      } catch (err) {
-        showToast(err.message);
-      }
+
+      const entry = {
+        id: "t_" + Date.now(),
+        ref: buildRefCode(area),
+        name,
+        area,
+        channel,
+        paid: false,
+        time: getCurrentTime()
+      };
+
+      tankers.push(entry);
+      saveLocalState();
+      const box = document.getElementById("tokenAlert");
+      box.style.display = "block";
+      box.textContent = `✅ Queue spot reserved (${area}) • Ref: ${entry.ref}`;
+      this.reset();
+      updateAuthUI();
+      renderAll();
+      showToast("Added to tanker queue");
     });
 
-    async function toggleTankerPaid(id) {
+    window.toggleTankerPaid = function (id) {
       const t = tankers.find(x => String(x.id) === String(id));
       if (!t) return;
       if (t.paid) {
         const latest = receipts.find(r => r.ref === t.ref) || {
-          ref: t.ref, name: t.name, area: t.area, channel: t.channel,
-          amount: getShareForArea(t.area), time: t.time
+          ref: cleanStr(t.ref, "PA-KHI-0000"),
+          name: cleanStr(t.name, "Resident"),
+          area: cleanStr(t.area, "Karachi"),
+          channel: cleanStr(t.channel, "Bank Account"),
+          amount: getShareForArea(t.area),
+          time: cleanStr(t.time, "Today")
         };
         return openReceiptModal(latest);
       }
       if (!requireAdmin("verify payment")) return;
-      try {
-        const rec = await apiRequest(`/api/tankers/${encodeURIComponent(id)}/verify`, { method: "POST" });
-        showToast("Payment verified");
-        await loadState();
-        openReceiptModal(rec);
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
+
+      t.paid = true;
+      const rec = {
+        id: "rc_" + Date.now(),
+        ref: cleanStr(t.ref, "PA-KHI-0000"),
+        name: cleanStr(t.name, "Resident"),
+        area: cleanStr(t.area, "Karachi"),
+        channel: cleanStr(t.channel, "Bank Account"),
+        amount: getShareForArea(t.area),
+        time: getCurrentTime()
+      };
+      receipts.unshift(rec);
+      saveLocalState();
+      renderAll();
+      openReceiptModal(rec);
+    };
 
     function openReceiptModal(rec) {
-      const amount = Number.isFinite(Number(rec?.amount)) && Number(rec.amount) > 0 ? Number(rec.amount) : TANKER_PRICE;
-      activeReceiptText = `Paani Alert Receipt\nRef: ${rec.ref}\nName: ${rec.name}\nArea: ${rec.area}\nMethod: ${rec.channel}\nAmount: Rs. ${amount}\nTime: ${rec.time}`;
-      document.getElementById("receiptContent").innerHTML = `<strong>Ref:</strong> ${rec.ref}<br><strong>Name:</strong> ${rec.name}<br><strong>Area:</strong> ${rec.area}<br><strong>Method:</strong> ${rec.channel}<br><strong>Amount:</strong> Rs. ${amount}<br><strong>Time:</strong> ${rec.time}`;
+      const ref = cleanStr(rec && rec.ref, "PA-KHI-0000");
+      const name = cleanStr(rec && rec.name, "Resident");
+      const area = cleanStr(rec && rec.area, "Karachi");
+      const channel = cleanStr(rec && rec.channel, "Bank Account");
+      const time = cleanStr(rec && rec.time, "Today");
+      const amount = Number.isFinite(Number(rec && rec.amount)) && Number(rec.amount) > 0 ? Number(rec.amount) : TANKER_PRICE;
+
+      activeReceiptText = `Paani Alert Receipt\nRef: ${ref}\nName: ${name}\nArea: ${area}\nMethod: ${channel}\nAmount: Rs. ${amount}\nTime: ${time}`;
+      document.getElementById("receiptContent").innerHTML = `<strong>Ref:</strong> ${ref}<br><strong>Name:</strong> ${name}<br><strong>Area:</strong> ${area}<br><strong>Method:</strong> ${channel}<br><strong>Amount:</strong> Rs. ${amount}<br><strong>Time:</strong> ${time}`;
       document.getElementById("receiptModal").style.display = "flex";
     }
-    function closeReceiptModal(e) {
+    window.closeReceiptModal = function (e) {
       if (!e || e.target.id === "receiptModal") document.getElementById("receiptModal").style.display = "none";
-    }
-    function shareModalReceiptWhatsApp() {
-      if (activeReceiptText) openWhatsAppText(activeReceiptText);
-    }
-    async function deleteTanker(id) {
+    };
+    window.shareModalReceiptWhatsApp = function () {
+      if (activeReceiptText) window.openWhatsAppText(activeReceiptText);
+    };
+    window.deleteTanker = function (id) {
       if (!requireAdmin("delete queue entries")) return;
-      try {
-        await apiRequest(`/api/tankers/${encodeURIComponent(id)}`, { method: "DELETE" });
-        showToast("Entry removed");
-        await loadState();
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
-    function shareTankerSummaryWhatsApp() {
+      tankers = tankers.filter(t => String(t.id) !== String(id));
+      saveLocalState();
+      renderAll();
+      showToast("Entry removed");
+    };
+    window.shareTankerSummaryWhatsApp = function () {
       const g = getAreaGroups();
       if (g.length) {
-        openWhatsAppText(`Tanker Split (Rs. ${TANKER_PRICE}):\n` + g.map(x => `- ${x.displayName}: ${x.count} homes -> Rs. ${Math.round(TANKER_PRICE / x.count)} each`).join("\n"));
+        window.openWhatsAppText(`Tanker Split (Rs. ${TANKER_PRICE}):\n` + g.map(x => `- ${x.displayName}: ${x.count} homes -> Rs. ${Math.round(TANKER_PRICE / x.count)} each`).join("\n"));
+      } else {
+        showToast("No tankers in queue");
       }
-    }
-    function exportReceiptsCSV() {
-      const rows = [["Ref", "Name", "Area", "Method", "Amount", "Time"], ...receipts.map(r => [r.ref, r.name, r.area, r.channel, r.amount, r.time])];
-      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    };
+    window.exportReceiptsCSV = function () {
+      const rows = [["Ref", "Name", "Area", "Method", "Amount", "Time"], ...receipts.map(r => [
+        cleanStr(r && r.ref, ""),
+        cleanStr(r && r.name, ""),
+        cleanStr(r && r.area, ""),
+        cleanStr(r && r.channel, ""),
+        Number(r && r.amount) || TANKER_PRICE,
+        cleanStr(r && r.time, "")
+      ])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       a.download = "paani-alert-receipts.csv";
       a.click();
       showToast("CSV exported");
-    }
+    };
 
     function renderTankers() {
       document.getElementById("tankerQueueList").innerHTML = tankers.length
-        ? tankers.map((t, i) => `<div class="queue-item"><div class="report-info"><strong>${cleanStr(t.name, "Resident")}</strong> <span style="color:var(--muted);">(${cleanStr(t.area, "Karachi")} • ${cleanStr(t.channel, "Bank Account")} • Rs. ${getShareForArea(t.area)})</span><br><span style="font-size:0.78rem;color:var(--muted);">🕒 ${cleanStr(t.time, "Today")}</span><br><span class="ref-code">Ref: ${cleanStr(t.ref, "")}</span> <span class="badge ${t.paid ? "badge-paid" : "badge-pending"}">${t.paid ? "Paid" : "Pending"}</span></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="queue-num">#${i + 1}</span><button type="button" class="mini-btn mini-pay" onclick="toggleTankerPaid('${t.id}')">${t.paid ? "🧾 Receipt" : "✅ Verify Paid"}</button><button type="button" class="mini-btn mini-delete" onclick="deleteTanker('${t.id}')">🗑️</button></div></div>`).join("")
+        ? tankers.map((t, i) => `<div class="queue-item"><div class="report-info"><strong>${cleanStr(t && t.name, "Resident")}</strong> <span style="color:var(--muted);">(${cleanStr(t && t.area, "Karachi")} • ${cleanStr(t && t.channel, "Bank Account")} • Rs. ${getShareForArea(t && t.area)})</span><br><span style="font-size:0.78rem;color:var(--muted);">🕒 ${cleanStr(t && t.time, "Today")}</span><br><span class="ref-code">Ref: ${cleanStr(t && t.ref, "PA-KHI-0000")}</span> <span class="badge ${t && t.paid ? "badge-paid" : "badge-pending"}">${t && t.paid ? "Paid" : "Pending"}</span></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="queue-num">#${i + 1}</span><button type="button" class="mini-btn mini-pay" onclick="toggleTankerPaid('${t.id}')">${t && t.paid ? "🧾 Receipt" : "✅ Verify Paid"}</button><button type="button" class="mini-btn mini-delete" onclick="deleteTanker('${t.id}')">🗑️</button></div></div>`).join("")
         : `<p style="color:var(--muted);font-size:0.88rem;">Queue is empty.</p>`;
 
       document.getElementById("tankerShareGrid").innerHTML = getAreaGroups()
@@ -1041,16 +1174,17 @@
     function renderReceiptLedger() {
       const box = document.getElementById("receiptLedger");
       box.innerHTML = receipts.length
-        ? receipts.slice(0, 8).map(r => `<div class="receipt-ledger-row"><span><strong>${cleanStr(r.ref, "")}</strong> — ${cleanStr(r.name, "Resident")} (${cleanStr(r.area, "Karachi")}, ${cleanStr(r.channel, "Bank Account")}) • ${cleanStr(r.time, "")}</span><span><strong>Rs. ${Number(r.amount) || TANKER_PRICE}</strong></span></div>`).join("")
+        ? receipts.slice(0, 8).map(r => `<div class="receipt-ledger-row"><span><strong>${cleanStr(r && r.ref, "PA-KHI-0000")}</strong> — ${cleanStr(r && r.name, "Resident")} (${cleanStr(r && r.area, "Karachi")}, ${cleanStr(r && r.channel, "Bank Account")}) • ${cleanStr(r && r.time, "Today")}</span><span><strong>Rs. ${Number(r && r.amount) || TANKER_PRICE}</strong></span></div>`).join("")
         : `<span style="color:var(--muted);">No verified receipts yet.</span>`;
     }
     function renderKPIs() {
       document.getElementById("kpiTotalReports").textContent = reports.length;
-      document.getElementById("kpiFixed").textContent = reports.filter(r => r.status === "fixed").length;
+      document.getElementById("kpiFixed").textContent = reports.filter(r => r && r.status === "fixed").length;
       document.getElementById("kpiTankers").textContent = tankers.length;
     }
     function renderAll() {
       renderKPIs();
+      renderPaymentCards();
       renderBellAlerts();
       renderReports();
       renderMap();
@@ -1059,11 +1193,10 @@
     }
 
     updateAuthUI();
-    renderPaymentCards();
     renderAll();
-    updateCooldownUI();
-    loadState();
-    setInterval(updateCooldownUI, 1000);
+    window.updateCooldownUI();
+    subscribeReports();
+    setInterval(window.updateCooldownUI, 1000);
   </script>
 </body>
 </html>
